@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Valentine Mode 💘</title>
+<style>
+  :root{
+    --bg1:#ffdee9; --bg2:#b5fffc;
+    --card: rgba(255,255,255,.86);
+    --text:#141414; --muted: rgba(0,0,0,.62);
+    --yes:#ff2e63; --yes2:#ff6ea6;
+    --stroke: rgba(0,0,0,.10);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; overflow:hidden;
+    font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(circle at top left,var(--bg1),transparent 58%),
+      radial-gradient(circle at bottom right,var(--bg2),transparent 58%),
+      #fff;
+  }
+  .screen{position:fixed; inset:0; display:none; place-items:center; padding:18px;}
+  .screen.show{display:grid;}
+  .card{
+    width:min(780px,100%);
+    background:var(--card);
+    border:1px solid var(--stroke);
+    border-radius:22px;
+    padding:26px;
+    box-shadow:0 18px 60px rgba(0,0,0,.18);
+    backdrop-filter: blur(10px);
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+  }
+  h1{margin:0 0 10px; font-size:clamp(26px,4vw,44px); line-height:1.1;}
+  p{margin:0 0 14px; font-size:16px; opacity:.92;}
+  .sub{margin-top:10px; font-size:13px; color:var(--muted);}
+
+  .btnRow{
+    display:flex; justify-content:center; gap:14px; flex-wrap:wrap;
+    margin-top:18px; min-height:180px; position:relative;
+  }
+  button{
+    border:0; border-radius:999px;
+    padding:14px 22px; font-size:16px; font-weight:900;
+    cursor:pointer; user-select:none; touch-action:manipulation;
+    box-shadow:0 10px 24px rgba(0,0,0,.12);
+    transition: transform .08s ease;
+  }
+  button:active{transform:scale(.98);}
+
+  #yesBtn{
+    background:linear-gradient(135deg,var(--yes),var(--yes2));
+    color:#fff; box-shadow:0 12px 28px rgba(255,46,99,.34);
+    transform-origin:center; position:relative; z-index:3;
+  }
+
+  /* ✅ FIX #1: NO is fixed-position so it never "vanishes" in a container */
+  #noBtn{
+    background:#fff; color:#111;
+    border:1px solid rgba(0,0,0,.16);
+    position:fixed; left:26px; top:96px; z-index:999;
+  }
+
+  .arrowHint{
+    position:absolute; inset:auto 0 12px 0;
+    display:flex; justify-content:center; gap:8px; align-items:center;
+    font-weight:900; color:rgba(0,0,0,.70); font-size:13px;
+    pointer-events:none; opacity:0; transition:opacity .22s ease;
+  }
+  .arrowHint.show{opacity:.95;}
+
+  /* FX Layer */
+  .fxLayer{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:50;}
+  .emoji{
+    position:absolute; font-size:30px;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,.14));
+    animation: floatUp linear forwards;
+    opacity:0;
+  }
+  @keyframes floatUp{
+    0%{transform:translateY(0) rotate(0deg) scale(.9); opacity:0;}
+    10%{opacity:.95;}
+    100%{transform:translateY(-120vh) rotate(520deg) scale(1.12); opacity:0;}
+  }
+  .spark{
+    position:absolute; width:10px; height:10px; border-radius:99px;
+    background:rgba(255,46,99,.8);
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,.14));
+    animation: popOut .65s ease-out forwards;
+  }
+  @keyframes popOut{
+    from{transform:translate(0,0) scale(.7); opacity:1;}
+    to{transform:translate(var(--dx),var(--dy)) scale(0); opacity:0;}
+  }
+
+  /* Screen 2 */
+  .pill{
+    display:inline-block; padding:7px 12px; border-radius:999px;
+    background:rgba(255,46,99,.12); color:#b1002c;
+    font-weight:1000; font-size:13px; margin-bottom:10px;
+  }
+  .terms{
+    text-align:left; max-width:590px; margin:14px auto 0;
+    padding:14px 16px; border-radius:16px;
+    border:1px solid var(--stroke); background:rgba(255,255,255,.60);
+  }
+  .terms ul{margin:10px 0 0 18px; padding:0; line-height:1.65;}
+  .terms li{margin:6px 0;}
+  .bigBtn{margin-top:10px; font-size:17px; padding:16px 26px;}
+
+  /* YES takeover */
+  .takeover{
+    position:fixed; inset:0; display:none; place-items:center;
+    background:radial-gradient(circle at center, rgba(255,46,99,.16), rgba(0,0,0,.58));
+    z-index:60;
+  }
+  .takeover.show{display:grid;}
+  .yesBlob{
+    width:170px; height:170px; border-radius:999px;
+    background:linear-gradient(135deg,var(--yes),var(--yes2));
+    display:grid; place-items:center; color:#fff;
+    font-weight:1000; font-size:22px;
+    box-shadow:0 26px 80px rgba(255,46,99,.35);
+    transition: transform .12s ease;
+    cursor:pointer; user-select:none; touch-action:manipulation;
+  }
+
+  /* Final reveal */
+  .chefWrap{display:grid; gap:14px; justify-items:center;}
+  .chefImg{
+    width:min(540px,100%);
+    border-radius:18px; border:1px solid var(--stroke);
+    box-shadow:0 18px 55px rgba(0,0,0,.20);
+    overflow:hidden; background:#fff;
+  }
+
+  /* ✅ FIX #2: NEVER crop the image (head always visible) */
+  .chefImg img{
+    width:100%;
+    height:auto;
+    display:block;
+    object-fit:contain;
+  }
+
+  .menu{
+    width:min(650px,100%);
+    text-align:left; border-radius:18px;
+    border:1px solid var(--stroke);
+    background:rgba(255,255,255,.65);
+    padding:16px 18px;
+  }
+  .menu h3{margin:0 0 8px; font-size:18px;}
+  .addr{font-weight:1000; letter-spacing:.2px;}
+  .tiny{font-size:12px; color:rgba(0,0,0,.58); margin-top:10px;}
+
+  .controls{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:12px;}
+  .mini{
+    padding:10px 14px; font-size:14px; font-weight:900;
+    border-radius:999px; background:rgba(0,0,0,.08);
+    border:1px solid rgba(0,0,0,.10);
+    box-shadow:none;
+  }
+  .mini.on{background:rgba(255,46,99,.14); border-color:rgba(255,46,99,.25);}
+</style>
+</head>
+
+<body>
+<div class="fxLayer" id="fx"></div>
+
+<!-- Screen 1 -->
+<section class="screen show" id="s1">
+  <div class="card">
+    <h1>Hey Lexi Sukkar… will you be my Valentine? 💘</h1>
+    <p>Choose wisely. Your answer may cause… <b>unexpected consequences</b>.</p>
+
+    <div class="btnRow">
+      <button id="yesBtn">YEAH 😈</button>
+      <button id="noBtn">NO 🙃</button>
+      <div class="arrowHint" id="hint"><span>👈</span><span>this one</span><span>👈</span></div>
+    </div>
+
+    <div class="sub">If “NO” keeps running away… that’s not a bug. That’s a personality trait.</div>
+
+    <div class="controls">
+      <button class="mini on" id="soundBtn">🔊 Sound: ON</button>
+      <button class="mini on" id="musicBtn">🎵 Music: ON</button>
+    </div>
+
+    <div class="sub">Tip: iPhone needs one tap before audio plays — just tap any button once and you’re good.</div>
+  </div>
+</section>
+
+<!-- YES takeover -->
+<div class="takeover" id="takeover">
+  <div class="yesBlob" id="yesBlob">YEAH 😈</div>
+</div>
+
+<!-- Screen 2 -->
+<section class="screen" id="s2">
+  <div class="card">
+    <div class="pill">Official Agreement ✅</div>
+    <h1>Happy Valentine’s Day, my love 💘</h1>
+    <p>By pressing <b>YES</b> for <b>47</b> times, you have officially agreed to these terms:</p>
+
+    <div class="terms">
+      <ul>
+        <li>Unlimited hugs (no refunds).</li>
+        <li><b>7,392</b> sexy and dramatic kisses at random times.</li>
+        <li>You choose whatever dessert you want… 🍆</li>
+        <li>Mandatory “come here” moments… and you already know what happens next 😌</li>
+      </ul>
+    </div>
+
+    <button class="bigBtn" id="continueBtn">Continue to your surprise 🎁</button>
+    <div class="sub" id="contSub">Tap it a few times… it’s squeaky 😏</div>
+  </div>
+</section>
+
+<!-- Screen 3 -->
+<section class="screen" id="s3">
+  <div class="card">
+    <div class="pill">Invitation 🍽️</div>
+    <h1>Michelin Star by Chef Leo</h1>
+    <p>You + Me. A date we always wanted.</p>
+    <p><b>Sunday — 7:00 PM</b>. Proceed to receive the address (and the chef).</p>
+    <button class="bigBtn" id="addrBtn">Get the address 🍽️</button>
+    <div class="sub">No take-backs. It’s already on the calendar.</div>
+  </div>
+</section>
+
+<!-- Screen 4 -->
+<section class="screen" id="s4">
+  <div class="card">
+    <div class="chefWrap">
+      <div class="chefImg">
+        <!-- Put chef.png in the same folder as index.html -->
+        <img alt="Chef Leo" id="chefImg" src="chef.png">
+      </div>
+
+      <h1>Michelin Star by Chef Leo 👨‍🍳</h1>
+      <p>Tonight’s menu: <b>Prime Ribeye</b> — cooked with love, fire, and dangerous confidence.</p>
+
+      <div class="menu">
+        <h3>Reservation Details</h3>
+        <div class="addr">10519 Fossil Butte</div>
+        <div><b>Sunday</b> — <b>7:00 PM</b></div>
+
+        <hr style="border:0;border-top:1px solid rgba(0,0,0,.10); margin: 12px 0;">
+
+        <h3>Tasting Menu</h3>
+        <div>🥩 <b>USDA Prime Ribeye</b> — <i>Medium</i> (warm pink center, seared crust)</div>
+        <div>🧈 Brown-butter baste, rosemary, garlic confit</div>
+        <div>🍄 <b>Truffle “chef’s table” sauce</b> — rich, silky, unfairly romantic</div>
+        <div>🔥 Served hot. Eye contact included.</div>
+        <div class="tiny">P.S. Dress code: cute. Mood: dangerous.</div>
+      </div>
+
+      <button class="bigBtn" id="restartBtn">Replay the chaos 🔁</button>
+    </div>
+  </div>
+</section>
+
+<script>
+/* =========================
+   Audio (WebAudio)
+   ========================= */
+let audioCtx = null;
+let soundOn = true;
+let musicOn = true;
+let musicNode = null;
+
+function ensureAudio(){
+  if(!audioCtx){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if(audioCtx.state === 'suspended'){ audioCtx.resume(); }
+}
+function beep(freq=440, dur=0.08, type='square', vol=0.06){
+  if(!soundOn) return;
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  g.gain.value = vol;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + dur);
+}
+function boop(){ // squeaky click
+  beep(920, 0.05, 'triangle', 0.07);
+  setTimeout(()=>beep(740, 0.06, 'triangle', 0.06), 55);
+}
+function jump(){ // mario-ish hop
+  beep(740, 0.05, 'square', 0.07);
+  setTimeout(()=>beep(988, 0.06, 'square', 0.06), 45);
+}
+function pop(){ // explode pop
+  beep(160, 0.08, 'sawtooth', 0.08);
+  setTimeout(()=>beep(120, 0.10, 'sawtooth', 0.06), 60);
+}
+function tinyClick(){
+  beep(520, 0.03, 'square', 0.03);
+}
+
+function startMusic(){
+  if(!musicOn) return;
+  ensureAudio();
+  if(musicNode) return;
+
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.value = 196;
+  g.gain.value = 0.02;
+
+  const lfo = audioCtx.createOscillator();
+  const lfoG = audioCtx.createGain();
+  lfo.type = 'sine';
+  lfo.frequency.value = 0.6;
+  lfoG.gain.value = 0.012;
+  lfo.connect(lfoG);
+  lfoG.connect(g.gain);
+
+  o.connect(g);
+  g.connect(audioCtx.destination);
+
+  o.start(); lfo.start();
+  musicNode = {o,g,lfo,lfoG};
+}
+function stopMusic(){
+  if(!musicNode) return;
+  try{ musicNode.o.stop(); musicNode.lfo.stop(); }catch(e){}
+  musicNode = null;
+}
+
+/* =========================
+   Screens + Logic
+   ========================= */
+const fx = document.getElementById('fx');
+const s1 = document.getElementById('s1');
+const s2 = document.getElementById('s2');
+const s3 = document.getElementById('s3');
+const s4 = document.getElementById('s4');
+
+const yesBtn = document.getElementById('yesBtn');
+const noBtn = document.getElementById('noBtn');
+const hint = document.getElementById('hint');
+
+const takeover = document.getElementById('takeover');
+const yesBlob = document.getElementById('yesBlob');
+
+const continueBtn = document.getElementById('continueBtn');
+const addrBtn = document.getElementById('addrBtn');
+const restartBtn = document.getElementById('restartBtn');
+
+const soundBtn = document.getElementById('soundBtn');
+const musicBtn = document.getElementById('musicBtn');
+
+let yesScale = 1;
+let continueClicks = 0;
+let noClicks = 0;
+
+function show(el){
+  [s1,s2,s3,s4].forEach(x=>x.classList.remove('show'));
+  el.classList.add('show');
+}
+function spawnEggplantBurst(n=24){
+  for(let i=0;i<n;i++){
+    const e=document.createElement('div');
+    e.className='emoji';
+    e.textContent='🍆';
+    e.style.left=(Math.random()*100)+'vw';
+    e.style.bottom='-30px';
+    e.style.animationDuration=(2.2+Math.random()*2.2)+'s';
+    e.style.fontSize=(22+Math.random()*22)+'px';
+    fx.appendChild(e);
+    setTimeout(()=>e.remove(),5000);
+  }
+}
+function sparkBurst(cx,cy){
+  for(let i=0;i<18;i++){
+    const s=document.createElement('div');
+    s.className='spark';
+    const dx = (Math.random()*2-1)*180 + 'px';
+    const dy = (Math.random()*2-1)*180 + 'px';
+    s.style.left = cx+'px';
+    s.style.top = cy+'px';
+    s.style.setProperty('--dx', dx);
+    s.style.setProperty('--dy', dy);
+    fx.appendChild(s);
+    setTimeout(()=>s.remove(),800);
+  }
+}
+
+/* ✅ FIX: NO always moves inside viewport, never disappears */
+function moveNoButton(){
+  const pad = 18;
+  const r = noBtn.getBoundingClientRect();
+
+  const maxX = window.innerWidth - r.width - pad;
+  const maxY = window.innerHeight - r.height - pad;
+
+  const x = pad + Math.random() * Math.max(10, maxX - pad);
+  const y = pad + Math.random() * Math.max(10, maxY - pad);
+
+  noBtn.style.left = x + "px";
+  noBtn.style.top  = y + "px";
+
+  noClicks++;
+  const scale = Math.max(0.75, 1 - noClicks * 0.06);
+  noBtn.style.transform = `scale(${scale})`;
+
+  hint.classList.add('show');
+  setTimeout(()=>hint.classList.remove('show'), 900);
+}
+
+function armAudio(){
+  ensureAudio();
+  startMusic();
+}
+
+/* YES logic */
+yesBtn.addEventListener('click', ()=>{
+  armAudio();
+  jump(); tinyClick();
+
+  yesScale += 0.26;
+  yesBtn.style.transform = 'scale('+yesScale+')';
+
+  if(yesScale >= 3.4){
+    takeover.classList.add('show');
+    yesBlob.style.transform = 'scale(1.0)';
+  }
+
+  if(yesScale >= 4.6){
+    pop();
+    const rect = yesBtn.getBoundingClientRect();
+    sparkBurst(rect.left + rect.width/2, rect.top + rect.height/2);
+    spawnEggplantBurst(34);
+    takeover.classList.remove('show');
+    setTimeout(()=>show(s2), 900);
+  }
+});
+
+/* takeover blob clicks */
+yesBlob.addEventListener('click', ()=>{
+  armAudio();
+  jump();
+  yesScale += 0.35;
+  const scl = Math.min(8, 1 + (yesScale-3.4)*0.45);
+  yesBlob.style.transform = 'scale('+scl+')';
+  if(scl >= 6){
+    pop();
+    sparkBurst(window.innerWidth/2, window.innerHeight/2);
+    spawnEggplantBurst(42);
+    takeover.classList.remove('show');
+    setTimeout(()=>show(s2), 900);
+  }
+});
+
+/* NO logic */
+noBtn.addEventListener('click', (e)=>{
+  e.preventDefault();
+  armAudio();
+  boop();
+  moveNoButton();
+});
+
+/* continue button */
+continueBtn.addEventListener('click', ()=>{
+  armAudio();
+  boop();
+  continueClicks++;
+  const r = continueBtn.getBoundingClientRect();
+  sparkBurst(r.left + r.width/2, r.top + r.height/2);
+
+  if(continueClicks >= 4){
+    pop();
+    setTimeout(()=>show(s3), 380);
+  }
+});
+
+addrBtn.addEventListener('click', ()=>{
+  armAudio();
+  pop();
+  spawnEggplantBurst(12);
+  setTimeout(()=>show(s4), 350);
+});
+
+restartBtn.addEventListener('click', ()=>{
+  armAudio();
+  tinyClick();
+  yesScale = 1;
+  continueClicks = 0;
+  noClicks = 0;
+  yesBtn.style.transform = 'scale(1)';
+  noBtn.style.transform = 'scale(1)';
+  noBtn.style.left = '26px';
+  noBtn.style.top  = '96px';
+  takeover.classList.remove('show');
+  show(s1);
+});
+
+/* toggles */
+soundBtn.addEventListener('click', ()=>{
+  armAudio();
+  soundOn = !soundOn;
+  soundBtn.classList.toggle('on', soundOn);
+  soundBtn.textContent = soundOn ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+  tinyClick();
+});
+musicBtn.addEventListener('click', ()=>{
+  armAudio();
+  musicOn = !musicOn;
+  musicBtn.classList.toggle('on', musicOn);
+  musicBtn.textContent = musicOn ? '🎵 Music: ON' : '🎵 Music: OFF';
+  if(musicOn) startMusic(); else stopMusic();
+});
+
+/* safety on load */
+window.addEventListener('load', ()=>{
+  // keep NO button in viewport on first render
+  const r = noBtn.getBoundingClientRect();
+  if(r.right > window.innerWidth || r.bottom > window.innerHeight){
+    noBtn.style.left = '26px';
+    noBtn.style.top = '96px';
+  }
+});
+</script>
+</body>
+</html>
